@@ -107,8 +107,6 @@ for row in rows:
      share = amount_in_kopecks // participant_count
      remainder = amount_in_kopecks % participant_count
 
-     print("Базовая доля:", share)
-     print("Остаток:", remainder)
      balance[payer] += amount_in_kopecks
      for person in sorted(participants): #распределяем копейки между участниками, начиная с первого в алфавитном порядке
         person_share = share

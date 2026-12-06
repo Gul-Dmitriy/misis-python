@@ -113,6 +113,7 @@ for row in rows:
             person_share += 1
             remainder -= 1
         balance[person] -= person_share
+print("Баланс каждого до переводов (в копейках):")
 print(balance)
 print("Ни разу не платили:", people - payers)
 print("Участвовали во всех тратах:", participants_in_all)

@@ -97,7 +97,6 @@ for row in rows:
      purchase_key = (payer, amount_in_kopecks, item.strip().lower(), participants_text)
 
      if purchase_key in seen_purchases:
-         print("Пропускаем повтор:", item)
          continue
 
      seen_purchases.add(purchase_key)

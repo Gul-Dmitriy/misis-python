@@ -13,6 +13,7 @@ SERVER_TIMEZONES = {
 }
 # === КОНЕЦ ВАРИАНТА ===
 
+import re
 from pathlib import Path 
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
@@ -27,6 +28,8 @@ levels = {
 }
 moscow_zone = ZoneInfo("Europe/Moscow")
 errors_by_hour_msk = {}
+errors_by_pattern = {}
+timestamps = []
 for hour in range(24):
     errors_by_hour_msk[f"{hour:02d}"] = 0
 
@@ -79,12 +82,48 @@ for file in LOGS_DIR.glob("*.log"):
             utc_time = dt.astimezone(timezone.utc)
 
         previous_utc = utc_time
+        timestamps.append(utc_time)
         levels[level] += 1
         if level == "ERROR":
             moscow_time = utc_time.astimezone(moscow_zone)
             hour = moscow_time.strftime("%H")
             errors_by_hour_msk[hour] += 1
+            pattern = re.sub(r"\d+", "<N>", message)
+            errors_by_pattern[pattern] = errors_by_pattern.get(pattern, 0) + 1
 print(levels)
 print(sum(levels.values()))
 print(errors_by_hour_msk)
 print(sum(errors_by_hour_msk.values()))
+print(errors_by_pattern)
+print(sum(errors_by_pattern.values()))
+
+sorted_errors = sorted(
+    errors_by_pattern.items(),
+    key=lambda item: (-item[1], item[0])
+)
+
+top_errors = sorted_errors[:5]
+
+print(top_errors)
+
+timestamps.sort()
+
+print(len(timestamps))
+print(timestamps[0])
+print(timestamps[-1])
+max_gap = 0
+gap_start = None
+gap_end = None
+for i in range(1, len(timestamps)):
+    start = timestamps[i - 1]
+    end = timestamps[i]
+
+    gap = (end - start).total_seconds()
+
+    if gap_start is None or gap > max_gap:
+        max_gap = gap
+        gap_start = start
+        gap_end = end
+print(max_gap)
+print(gap_start)
+print(gap_end)

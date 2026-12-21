@@ -42,46 +42,55 @@ FIRST_WEEKDAY = 5
 #   1-е число месяца №12 в 2057 году — Водник.
 # === КОНЕЦ ВАРИАНТА ===
 
-year=int(input("Введите год: "))
-is_leap = (year % LEAP_A == 0 and (year % LEAP_B != 0 or year % LEAP_C == 0))
+year = int(input("Введите год: "))
+is_leap = year % LEAP_A == 0 and (year % LEAP_B != 0 or year % LEAP_C == 0)
 print("Год високосный" if is_leap else "Год обычный")
+
 normal_year_days = 0
 leap_year_days = 0
 for month in MONTHS:
     normal_year_days += month[1]
     leap_year_days += month[2]
+
 days_in_year = leap_year_days if is_leap else normal_year_days
-print ()
+print()
 print(f"Количество дней в году {year}: {days_in_year}")
-month_number=int(input("Введите номер месяца: "))
+
+month_number = int(input("Введите номер месяца: "))
 if month_number < 1 or month_number > len(MONTHS):
-        print("Такого месяца нет.")
+    print("Такого месяца нет.")
 else:
-     month_index = month_number - 1
-     selected_month = MONTHS[month_index]
-     if is_leap:
-        days_in_month = selected_month[2]
-     else:
-        days_in_month = selected_month[1]
-     print(f"Количество дней в месяце: {days_in_month}")
-     days_before_month = 0
-     for month in MONTHS[0:month_index]:
-        if is_leap:
-            days_before_month += month[2]
-        else:
-            days_before_month += month[1]
-     days_before_year = 0
-     for previous_year in range(year):
-        previous_is_leap = previous_year % LEAP_A == 0 and (previous_year % LEAP_B != 0 or previous_year % LEAP_C == 0)
+    month_index = month_number - 1
+    selected_month = MONTHS[month_index]
+    # В каждом месяце под индексом 1 записана длина в обычном году, под 2 — в високосном
+    days_index = 2 if is_leap else 1
+    days_in_month = selected_month[days_index]
+    print(f"Количество дней в месяце: {days_in_month}")
+
+    days_before_month = 0
+    for month in MONTHS[:month_index]:
+        days_before_month += month[days_index]
+
+    # Складываем дни всех предыдущих лет, начиная с нулевого
+    days_before_year = 0
+    for previous_year in range(year):
+        previous_is_leap = previous_year % LEAP_A == 0 and (
+            previous_year % LEAP_B != 0 or previous_year % LEAP_C == 0
+        )
         days_before_year += leap_year_days if previous_is_leap else normal_year_days
-     first_weekday_index =(FIRST_WEEKDAY + days_before_year + days_before_month) % len(WEEKDAYS)
-     month_name = selected_month[0].strip().capitalize()
-     print(f"{month_name} {year}")
-     for weekday in WEEKDAYS:
-        print(weekday[0:3], end=" ")
-     print()
-     print(" " * (4 * first_weekday_index), end="")
-     for day in range(1, days_in_month + 1):
+
+    week_length = len(WEEKDAYS)
+    first_weekday_index = (FIRST_WEEKDAY + days_before_year + days_before_month) % week_length
+
+    month_name = selected_month[0].strip().capitalize()
+    print(f"{month_name} {year}")
+    for weekday in WEEKDAYS:
+        print(weekday[:3], end=" ")
+    print()
+
+    # Под каждый день недели отводим три символа и пробел
+    print(" " * (4 * first_weekday_index), end="")
+    for day in range(1, days_in_month + 1):
         print(f"{day:<3}", end=" ")
-        if (day + first_weekday_index) % len(WEEKDAYS) == 0:
-            print()  # Переход на новую строку после каждого полного цикла дней недели
+        if (day + first_weekday_index) % week_length == 0 or day == days_in_month:
+            print()

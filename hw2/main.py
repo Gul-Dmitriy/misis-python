@@ -30,93 +30,86 @@ ALIASES = {
 # === КОНЕЦ ВАРИАНТА ===
 
 people = set(ALIASES.values())
-rows = LOG.strip().split("\n") #вывести первую покупку из журнала, сплит n делит на переносы
-balance = {} # словарь, где у каждого сначала по нулю
+balance = {}
 for person in people:
     balance[person] = 0
+
 seen_purchases = set()
 payers = set()
 participants_in_all = people
-for row in rows:
-     if ", на всех" in row:
+
+for row in LOG.strip().split("\n"):
+    # После «на» перечислены участники, после «все кроме» — те, кого исключаем
+    has_exclusions = ", все кроме " in row
+    separator = ", все кроме " if has_exclusions else ", на "
+    purchase, names_text = row.split(separator)
+
+    if names_text == "всех":
         participants = people
-     else:
-        has_exclusions = ", все кроме " in row
-
-        separator = ", на "
-        if has_exclusions:
-            separator = ", все кроме "
-
-        names_text = row.split(separator)[1]
-        names = names_text.replace(" и ", ", ").split(", ")
-
+    else:
         participants = set()
+        names = names_text.replace(" и ", ", ").split(", ")
         for name in names:
             participants.add(ALIASES[name.lower()])
-
         if has_exclusions:
             participants = people - participants
 
-     if " — " in row:
-        after_dash = row.split(" — ")[1]
-        amount_text = after_dash.split(", ")[0]
-        item = after_dash.split(", ")[1]
-     elif " заплатил " in row or " заплатила " in row:
-        before_item = row.split(" за ")[0]
-        before_item = before_item.replace(" заплатила ", " заплатил ")
-        amount_text = before_item.split(" заплатил ")[1]
-        item = row.split(" за ")[1].split(", ")[0]
-     elif ": " in row:
-        after_colon = row.split(": ")[1]
-        purchase_text = after_colon.split(", ")[0]
+    payer_key = purchase.split()[0].replace(":", "").lower()
+    payer = ALIASES[payer_key]
 
-        amount_text = ""
+    if " — " in purchase:
+        amount_text, item = purchase.split(" — ")[1].split(", ")
+    elif ": " in purchase:
+        # В записи «аптека 1 137.00 ₽» название заканчивается перед первой цифрой
         item = ""
         amount_text = ""
-        for char in purchase_text:
+        for char in purchase.split(": ")[1]:
             if char in "0123456789.":
                 amount_text += char
             elif amount_text == "":
                 item += char
+    else:
+        purchase = purchase.replace(" заплатила ", " заплатил ")
+        amount_text, item = purchase.split(" заплатил ")[1].split(" за ")
 
-        item = item.strip()
-               
-     for symbol in ["руб", "р", "₽", " "]:
-                amount_text = amount_text.replace(symbol, "")
-    
-     amount_parts = amount_text.split(".")
-     amount_in_kopecks = int(amount_parts[0]) * 100
-    
-     if len(amount_parts) == 2:
-                amount_in_kopecks += int(amount_parts[1])
-    
-     words = row.split()
-     payer_key = words[0].replace(":", "").lower()
-     payer = ALIASES[payer_key]
-     participants_text = ", ".join(sorted(participants))
-     purchase_key = (payer, amount_in_kopecks, item.strip().lower(), participants_text)
+    for symbol in ["руб", "р", "₽", " "]:
+        amount_text = amount_text.replace(symbol, "")
 
-     if purchase_key in seen_purchases:
-         continue
+    amount_parts = amount_text.split(".")
+    amount_in_kopecks = int(amount_parts[0]) * 100
+    if len(amount_parts) == 2:
+        kopecks = amount_parts[1]
+        if len(kopecks) == 1:
+            kopecks += "0"
+        amount_in_kopecks += int(kopecks)
 
-     seen_purchases.add(purchase_key)
-     payers.add(payer)
-     participants_in_all = participants_in_all & participants
-     participant_count = len(participants)
-     share = amount_in_kopecks // participant_count
-     remainder = amount_in_kopecks % participant_count
+    # Порядок имён в сообщении не должен влиять на поиск повторов
+    ordered_names = sorted(participants)
+    participants_text = ", ".join(ordered_names)
+    purchase_key = (payer, amount_in_kopecks, item.strip().lower(), participants_text)
+    if purchase_key in seen_purchases:
+        continue
 
-     balance[payer] += amount_in_kopecks
-     for person in sorted(participants): #распределяем копейки между участниками, начиная с первого в алфавитном порядке
+    seen_purchases.add(purchase_key)
+    payers.add(payer)
+    participants_in_all = participants_in_all & participants
+    balance[payer] += amount_in_kopecks
+
+    share = amount_in_kopecks // len(participants)
+    remainder = amount_in_kopecks % len(participants)
+    # Первые по алфавиту получают по одной лишней копейке к своей доле
+    for person in ordered_names:
         person_share = share
         if remainder > 0:
             person_share += 1
             remainder -= 1
         balance[person] -= person_share
+
 print("Баланс каждого до переводов (в копейках):")
 print(balance)
 print("Ни разу не платили:", people - payers)
 print("Участвовали во всех тратах:", participants_in_all)
+
 debtors = []
 receivers = []
 
@@ -134,6 +127,7 @@ while debtor_index < len(debtors) and receiver_index < len(receivers):
     debtor = debtors[debtor_index]
     receiver = receivers[receiver_index]
 
+    # Перевод не может превышать ни долг, ни сумму, которую ждёт получатель
     amount = -balance[debtor]
     if balance[receiver] < amount:
         amount = balance[receiver]

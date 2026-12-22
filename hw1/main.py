@@ -64,12 +64,12 @@ else:
     selected_month = MONTHS[month_index]
     # В каждом месяце под индексом 1 записана длина в обычном году, под 2 — в високосном
     days_index = 2 if is_leap else 1
-    days_in_month = selected_month[days_index]
+    days_in_month = int(selected_month[days_index])
     print(f"Количество дней в месяце: {days_in_month}")
 
     days_before_month = 0
     for month in MONTHS[:month_index]:
-        days_before_month += month[days_index]
+        days_before_month += int(month[days_index])
 
     # Складываем дни всех предыдущих лет, начиная с нулевого
     days_before_year = 0

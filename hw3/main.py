@@ -121,7 +121,7 @@ print("Всего событий", len(timestamps))  # Одна метка на 
 print("Повреждённых строк", len(bad_lines))  # Считаем только ошибки разбора
 print("Ошибок по часам МСК", errors_by_hour_msk)  # Распределение ERROR по 24 часам
 print("Топ-5 ошибок", top_errors)  # Шаблоны и число повторений
-if gap_start is not None:  # Для расчёта простоя нужны хотя бы два события
+if gap_start is not None and gap_end is not None:  # Для расчёта простоя нужны хотя бы два события
     print("Самый долгий простой в секундах", int(max_gap))  # Показываем целые секунды
     print("Начало по Москве", gap_start.astimezone(moscow_zone))  # Переводим начало из UTC
     print("Конец по Москве", gap_end.astimezone(moscow_zone))  # Переводим конец из UTC
